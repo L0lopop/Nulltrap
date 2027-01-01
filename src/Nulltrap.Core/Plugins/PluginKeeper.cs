@@ -88,32 +88,36 @@ public sealed class PluginKeeper : IDisposable
 
     public void Stop()
     {
-        foreach (Held held in _held)
+        Held[] held = _held.ToArray();
+
+        _held.Clear();
+        _asked.Clear();
+
+        foreach (Held item in held)
         {
             try
             {
-                held.Plugin.Stop();
+                item.Plugin.Stop();
             }
             catch (Exception failure) when (failure is not OutOfMemoryException and not StackOverflowException)
             {
             }
 
-            held.Room.Unload();
+            item.Room.Unload();
         }
-
-        _held.Clear();
-        _asked.Clear();
     }
 
     public void Tell(PluginSession session, bool joined)
     {
         ArgumentNullException.ThrowIfNull(session);
 
-        foreach (Held held in _held)
+        Held[] held = _held.ToArray();
+
+        foreach (Held item in held)
         {
             try
             {
-                held.Host.Raise(session, joined);
+                item.Host.Raise(session, joined);
             }
             catch (Exception failure) when (failure is not OutOfMemoryException and not StackOverflowException)
             {

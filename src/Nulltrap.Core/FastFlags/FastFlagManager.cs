@@ -37,7 +37,7 @@ public sealed class FastFlagManager
             return JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(SourcePath))
                 ?? new Dictionary<string, string>(StringComparer.Ordinal);
         }
-        catch (JsonException)
+        catch (Exception failure) when (failure is JsonException or IOException)
         {
             return new Dictionary<string, string>(StringComparer.Ordinal);
         }

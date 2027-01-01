@@ -80,8 +80,12 @@ public partial class App : Application
         });
     }
 
-    private void OnMovedServer(object? sender, Core.Sessions.RobloxSession session) =>
-        _services?.Plugins.Tell(Told(session, null, null), joined: false);
+    private void OnMovedServer(object? sender, Core.Sessions.RobloxSession session)
+    {
+        Plugins.PluginSession told = Told(session, null, null);
+
+        _ = Dispatcher.InvokeAsync(() => _services?.Plugins.Tell(told, joined: false));
+    }
 
     private void OnLeftServer(object? sender, Core.Sessions.RobloxSession session)
     {
@@ -100,11 +104,13 @@ public partial class App : Application
             }
         });
 
-        _services.Plugins.Tell(Told(session, null, null), joined: false);
+        Plugins.PluginSession told = Told(session, null, null);
+
+        _ = Dispatcher.InvokeAsync(() => _services.Plugins.Tell(told, joined: false));
 
         if (session.IsIdentified && _services.Settings.Load().CloseRobloxOnLeave)
         {
-            AppServices.CloseRoblox();
+            _ = Task.Run(AppServices.CloseRoblox);
         }
     }
 
@@ -219,7 +225,9 @@ public partial class App : Application
                 await coming.CopyToAsync(landing).ConfigureAwait(true);
             }
 
-            if (new System.IO.FileInfo(fresh).Length < 1024)
+            System.IO.FileInfo downloaded = new(fresh);
+
+            if (downloaded.Length < 1024 || (release.Size > 0 && downloaded.Length != release.Size))
             {
                 return false;
             }
@@ -229,7 +237,36 @@ public partial class App : Application
                 return false;
             }
 
+            using System.Threading.Mutex updateLock = new(false, @"Local\Nulltrap-SelfUpdate");
+
+            bool ours;
+
+            try
+            {
+                ours = updateLock.WaitOne(TimeSpan.Zero);
+            }
+            catch (System.Threading.AbandonedMutexException)
+            {
+                ours = true;
+            }
+
+            if (!ours)
+            {
+                return false;
+            }
+
             _services.Installer.Replace(fresh);
+
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                _services.Installer.InstalledExecutablePath,
+                Standing ? string.Empty : "-background")
+            {
+                UseShellExecute = true,
+            })?.Dispose();
+
+            Shutdown();
+
+            return true;
         }
         catch (Exception failure) when (failure is System.IO.IOException
             or HttpRequestException
@@ -238,17 +275,6 @@ public partial class App : Application
         {
             return false;
         }
-
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-            _services.Installer.InstalledExecutablePath,
-            Standing ? string.Empty : "-background")
-        {
-            UseShellExecute = true,
-        })?.Dispose();
-
-        Shutdown();
-
-        return true;
     }
 
     public void Relanguage(MainWindow old)
@@ -441,7 +467,12 @@ public partial class App : Application
 
         ShutdownMode = ShutdownMode.OnLastWindowClose;
 
-        if (!Windows.OfType<MainWindow>().Any())
+        foreach (MainWindow hidden in Windows.OfType<MainWindow>().Where(window => !window.IsVisible).ToArray())
+        {
+            hidden.Close();
+        }
+
+        if (Windows.Count == 0)
         {
             Shutdown();
         }

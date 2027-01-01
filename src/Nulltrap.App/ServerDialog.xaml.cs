@@ -130,7 +130,7 @@ public partial class ServerDialog : ChromeWindow
 
         try
         {
-            ServerPage page = await App.Services.Servers
+            ServerPage? page = await App.Services.Servers
                 .PageAsync(_place, Order, HideFullBox.IsChecked == true, _cursor, stop)
                 .ConfigureAwait(true);
 
@@ -139,7 +139,7 @@ public partial class ServerDialog : ChromeWindow
                 return;
             }
 
-            if (!fresh && page.Servers.Count == 0)
+            if (page is null)
             {
                 Draw();
                 return;

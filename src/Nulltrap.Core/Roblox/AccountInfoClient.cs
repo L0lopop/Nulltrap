@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Nulltrap.Core.Roblox;
@@ -58,7 +59,7 @@ public sealed class AccountInfoClient
                 ? await answer.Content.ReadFromJsonAsync<TRecord>(cancellationToken).ConfigureAwait(false)
                 : null;
         }
-        catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException)
+        catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException or JsonException)
         {
             return null;
         }

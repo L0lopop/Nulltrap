@@ -47,6 +47,6 @@ public static partial class RobloxUri
         return plain;
     }
 
-    [GeneratedRegex(@"place[_\-]?id\s*[=:]\s*(\d{1,19})", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"place[_\-]?id\s*[=:]\s*(\d{1,19})(?!\d)", RegexOptions.IgnoreCase)]
     private static partial Regex Place();
 }

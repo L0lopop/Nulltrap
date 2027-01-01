@@ -155,7 +155,7 @@ public sealed class AppServices : IDisposable
 
     public SessionRecorder Recorder { get; }
 
-    public RobloxLogWatcher LogWatcher { get; private set; }
+    public RobloxLogWatcher? LogWatcher { get; private set; }
 
     public ServerLocator Locator { get; }
 
@@ -171,9 +171,15 @@ public sealed class AppServices : IDisposable
         }
 
         string handler = Installer.InstalledExecutablePath;
+        bool wantStudio = Settings.Load().RegisterStudio;
 
         foreach (LaunchTarget target in Enum.GetValues<LaunchTarget>())
         {
+            if (target == LaunchTarget.Studio && !wantStudio)
+            {
+                continue;
+            }
+
             try
             {
                 if (!Protocols.IsRegistered(target, handler))
@@ -218,9 +224,15 @@ public sealed class AppServices : IDisposable
         {
             bool was = Mods.Enabled;
 
-            Mods.Enabled = wanted;
-            Mods.ApplyTo(versionDirectory);
-            Mods.Enabled = was;
+            try
+            {
+                Mods.Enabled = wanted;
+                Mods.ApplyTo(versionDirectory);
+            }
+            finally
+            {
+                Mods.Enabled = was;
+            }
         }
 
         return profile;
@@ -265,6 +277,22 @@ public sealed class AppServices : IDisposable
         Updates.Start();
     }
 
+    public void ApplyClientUpdates()
+    {
+        NulltrapSettings settings = Settings.Load();
+
+        Updates.Channel = settings.DeploymentChannel;
+
+        if (settings.AutomaticClientUpdates)
+        {
+            Updates.Start();
+        }
+        else
+        {
+            Updates.Stop();
+        }
+    }
+
     public void StartPlugins()
     {
         Plugins.Start(Settings.Load().EnabledPlugins);
@@ -293,7 +321,8 @@ public sealed class AppServices : IDisposable
         }
         else
         {
-            LogWatcher.Dispose();
+            LogWatcher?.Dispose();
+            LogWatcher = null;
             Recorder.Dispose();
         }
 
@@ -330,7 +359,7 @@ public sealed class AppServices : IDisposable
         Recorder.Dispose();
         Plugins.Dispose();
         Presence?.Dispose();
-        LogWatcher.Dispose();
+        LogWatcher?.Dispose();
         _http.Dispose();
     }
 }

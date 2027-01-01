@@ -36,7 +36,11 @@ public sealed class ModManager
         }
 
         return new DirectoryInfo(root)
-            .EnumerateFiles("*", SearchOption.AllDirectories)
+            .EnumerateFiles("*", new EnumerationOptions
+            {
+                RecurseSubdirectories = true,
+                IgnoreInaccessible = true,
+            })
             .Select(file => new
             {
                 File = file,
@@ -82,6 +86,7 @@ public sealed class ModManager
         IReadOnlyList<ModFile> wanted = Enabled ? List() : [];
         var now = wanted.Select(mod => mod.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+        var revertedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int reverted = 0;
 
         foreach (string relative in was.Where(relative => !now.Contains(relative)))
@@ -89,9 +94,11 @@ public sealed class ModManager
             if (Restore(versionDirectory, backups, relative))
             {
                 reverted++;
+                revertedPaths.Add(relative);
             }
         }
 
+        var appliedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int applied = 0;
 
         foreach (ModFile mod in wanted)
@@ -99,10 +106,23 @@ public sealed class ModManager
             if (Overlay(versionDirectory, backups, mod.RelativePath))
             {
                 applied++;
+                appliedPaths.Add(mod.RelativePath);
             }
         }
 
-        Write(manifest, now);
+        var actual = new HashSet<string>(was, StringComparer.OrdinalIgnoreCase);
+
+        foreach (string relative in revertedPaths)
+        {
+            actual.Remove(relative);
+        }
+
+        foreach (string relative in appliedPaths)
+        {
+            actual.Add(relative);
+        }
+
+        Write(manifest, actual);
         Tidy(backups);
 
         return new ModOutcome(applied, reverted);

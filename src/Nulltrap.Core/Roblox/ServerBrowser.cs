@@ -123,7 +123,7 @@ public sealed class ServerBrowser
         }
     }
 
-    public async Task<ServerPage> PageAsync(
+    public async Task<ServerPage?> PageAsync(
         long placeId,
         ServerOrder order = ServerOrder.Fullest,
         bool skipFull = true,
@@ -146,22 +146,13 @@ public sealed class ServerBrowser
 
             string? payload = await FetchAsync(address, cancellationToken).ConfigureAwait(false);
 
-            if (payload is null)
+            if (payload is not null)
             {
-                continue;
+                return Read(payload);
             }
-
-            ServerPage page = Read(payload);
-
-            if (page.Servers.Count > 0 || page.More)
-            {
-                return page;
-            }
-
-            return ServerPage.Empty;
         }
 
-        return ServerPage.Empty;
+        return null;
     }
 
     private async Task<string?> FetchAsync(string address, CancellationToken cancellationToken)

@@ -138,8 +138,17 @@ public sealed class DiscordPresenceClient : IDisposable
 
         string handshake = JsonSerializer.Serialize(new { v = 1, client_id = _applicationId }, Json);
 
-        await transport.WriteAsync(DiscordFrame.Encode(DiscordOpcode.Handshake, handshake), cancellationToken)
-            .ConfigureAwait(false);
+        try
+        {
+            await transport.WriteAsync(DiscordFrame.Encode(DiscordOpcode.Handshake, handshake), cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or OperationCanceledException)
+        {
+            transport.Dispose();
+
+            throw;
+        }
 
         _transport = transport;
         return true;

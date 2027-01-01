@@ -25,6 +25,8 @@ public sealed class TrayIcon : IDisposable
 
     private bool _gone;
 
+    private System.Drawing.Icon? _ours;
+
     private string? _game;
 
     private ServerPlace? _place;
@@ -77,9 +79,11 @@ public sealed class TrayIcon : IDisposable
         _menu.Items.Add(new Separator());
         _menu.Items.Add(_quit);
 
+        _ours = Ours();
+
         _icon = new System.Windows.Forms.NotifyIcon
         {
-            Icon = Ours(),
+            Icon = _ours,
             Text = "Nulltrap",
             Visible = true,
         };
@@ -185,6 +189,13 @@ public sealed class TrayIcon : IDisposable
         _gone = true;
         _icon.Visible = false;
         _icon.Dispose();
+
+        if (_ours is not null && !ReferenceEquals(_ours, System.Drawing.SystemIcons.Application))
+        {
+            _ours.Dispose();
+            _ours = null;
+        }
+
         _host.Close();
     }
 

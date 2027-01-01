@@ -33,7 +33,7 @@ public sealed class SettingsStore
             return JsonSerializer.Deserialize<NulltrapSettings>(File.ReadAllText(_path), Options)
                 ?? new NulltrapSettings();
         }
-        catch (JsonException)
+        catch (Exception failure) when (failure is JsonException or IOException)
         {
             return new NulltrapSettings();
         }

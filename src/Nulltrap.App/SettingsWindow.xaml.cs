@@ -971,31 +971,41 @@ public partial class SettingsWindow : ChromeWindow
         CheckUpdateButton.IsEnabled = false;
         UpdateStateText.Text = Strings.Get("news.checking");
 
-        LauncherRelease? release = await App.Services.LauncherUpdates.LatestAsync(AppServices.Version);
-
-        CheckUpdateButton.IsEnabled = true;
-        _release = release;
-
-        if (release is null)
+        try
         {
-            UpdateStateText.Text = Strings.Get("news.noReleases", AppServices.Version);
-            UpdateBanner.Visibility = Visibility.Collapsed;
-            return;
+            LauncherRelease? release = await App.Services.LauncherUpdates.LatestAsync(AppServices.Version);
+
+            _release = release;
+
+            if (release is null)
+            {
+                UpdateStateText.Text = Strings.Get("news.noReleases", AppServices.Version);
+                UpdateBanner.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            UpdateStateText.Text = release.Newer
+                ? Strings.Get("news.behind", AppServices.Version, release.Version)
+                : Strings.Get("news.current", AppServices.Version);
+
+            UpdateBannerTitle.Text = Strings.Get("news.newVersion", release.Version);
+            UpdateBannerHint.Text = Strings.Get("news.newVersionHint", release.PublishedAt.ToLocalTime().ToString("d"));
+            UpdateBanner.Visibility = release.Newer ? Visibility.Visible : Visibility.Collapsed;
+            InstallReleaseButton.IsEnabled = release.Download is not null;
+            InstallReleaseButton.Visibility = release.Download is null ? Visibility.Collapsed : Visibility.Visible;
+
+            if (release.Newer)
+            {
+                Arrive(UpdateBanner);
+            }
         }
-
-        UpdateStateText.Text = release.Newer
-            ? Strings.Get("news.behind", AppServices.Version, release.Version)
-            : Strings.Get("news.current", AppServices.Version);
-
-        UpdateBannerTitle.Text = Strings.Get("news.newVersion", release.Version);
-        UpdateBannerHint.Text = Strings.Get("news.newVersionHint", release.PublishedAt.ToLocalTime().ToString("d"));
-        UpdateBanner.Visibility = release.Newer ? Visibility.Visible : Visibility.Collapsed;
-        InstallReleaseButton.IsEnabled = release.Download is not null;
-        InstallReleaseButton.Visibility = release.Download is null ? Visibility.Collapsed : Visibility.Visible;
-
-        if (release.Newer)
+        catch (Exception failure)
         {
-            Arrive(UpdateBanner);
+            UpdateStateText.Text = Strings.Get("news.updateFailed", failure.Message);
+        }
+        finally
+        {
+            CheckUpdateButton.IsEnabled = true;
         }
     }
 
@@ -1032,9 +1042,40 @@ public partial class SettingsWindow : ChromeWindow
                 await coming.CopyToAsync(landing).ConfigureAwait(true);
             }
 
-            if (new FileInfo(fresh).Length < 1024)
+            long landed = new FileInfo(fresh).Length;
+
+            if (landed < 1024 || (_release.Size > 0 && landed != _release.Size))
             {
                 throw new IOException(Strings.Get("news.tooSmall"));
+            }
+
+            using System.Threading.Mutex updateLock = new(false, @"Local\Nulltrap-SelfUpdate");
+
+            bool ours;
+
+            try
+            {
+                ours = updateLock.WaitOne(TimeSpan.Zero);
+            }
+            catch (System.Threading.AbandonedMutexException)
+            {
+                ours = true;
+            }
+
+            if (!ours)
+            {
+                UpdateBannerHint.Text = Strings.Get("news.updateFailed", "Another Nulltrap is updating right now.");
+                InstallReleaseButton.IsEnabled = true;
+
+                try
+                {
+                    File.Delete(fresh);
+                }
+                catch (IOException)
+                {
+                }
+
+                return;
             }
 
             App.Services.Installer.Replace(fresh);
@@ -2613,6 +2654,7 @@ public partial class SettingsWindow : ChromeWindow
         App.Services.Mods.Enabled = _settings.Mods;
         App.Services.ApplyMonitoring();
         App.Services.ApplyStartup();
+        App.Services.ApplyClientUpdates();
 
         if (Application.Current is App running)
         {

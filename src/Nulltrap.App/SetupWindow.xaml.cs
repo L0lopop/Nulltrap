@@ -27,6 +27,7 @@ public partial class SetupWindow : ChromeWindow
 
     private Step _step = Step.Welcome;
     private bool _finished;
+    private bool _failed;
 
     public SetupWindow()
     {
@@ -132,7 +133,11 @@ public partial class SetupWindow : ChromeWindow
                 break;
 
             case Step.Done:
-                LaunchRequested = true;
+                if (!_failed)
+                {
+                    LaunchRequested = true;
+                }
+
                 _finished = true;
                 Close();
                 break;
@@ -236,6 +241,7 @@ public partial class SetupWindow : ChromeWindow
                 new InstallOptions(
                     settings.DesktopShortcut,
                     settings.StartMenuShortcut,
+                    RegisterPlayer: true,
                     settings.RegisterStudio));
 
             summary.Add($"Installed to {App.Services.Paths.Root}");
@@ -279,6 +285,7 @@ public partial class SetupWindow : ChromeWindow
         }
         catch (Exception failure)
         {
+            _failed = true;
             ProgressStatus.Text = "Setup could not finish";
             ProgressDetail.Text = failure.Message;
             ProgressDetail.Foreground = (System.Windows.Media.Brush)FindResource("DangerBrush");

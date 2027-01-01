@@ -104,7 +104,7 @@ public sealed class ProfileStore
 
         if (double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double number))
         {
-            roblox.SetNumber(name, number, number % 1 == 0 ? 0 : 3);
+            roblox.SetNumber(name, number, number % 1 == 0 ? 0 : 9);
         }
     }
 

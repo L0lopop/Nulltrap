@@ -13,6 +13,8 @@ public sealed class RobloxLogWatcher : IDisposable
 
     private Task? _loop;
 
+    private int _disposed;
+
     public RobloxLogWatcher(string directory, SessionTracker tracker)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
@@ -39,6 +41,11 @@ public sealed class RobloxLogWatcher : IDisposable
 
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
         _cancellation.Cancel();
 
         try

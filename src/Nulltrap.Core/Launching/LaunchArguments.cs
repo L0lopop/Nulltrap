@@ -61,10 +61,9 @@ public sealed record LaunchArguments
 
             if (TryReadUri(argument, PlayerSchemes))
             {
-                uri = argument;
-
                 if (action != LaunchAction.LaunchStudio)
                 {
+                    uri = argument;
                     action = LaunchAction.LaunchPlayer;
                 }
 

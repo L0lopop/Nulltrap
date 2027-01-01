@@ -1,4 +1,5 @@
 ﻿using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Nulltrap.Core.Updating;
@@ -107,7 +108,7 @@ public sealed class LauncherUpdateClient
                 exe?.Url,
                 exe?.Size ?? 0);
         }
-        catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException)
+        catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException or JsonException)
         {
             return null;
         }

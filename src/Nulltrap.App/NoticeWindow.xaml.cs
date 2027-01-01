@@ -74,12 +74,13 @@ public partial class NoticeWindow : Window
 
             art.BeginInit();
             art.UriSource = found;
+            art.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
             art.DecodePixelWidth = IconPixels;
             art.EndInit();
 
             return art;
         }
-        catch (Exception failure) when (failure is UriFormatException or NotSupportedException or InvalidOperationException)
+        catch (Exception failure) when (failure is UriFormatException or NotSupportedException or InvalidOperationException or System.IO.IOException)
         {
             return Ours();
         }

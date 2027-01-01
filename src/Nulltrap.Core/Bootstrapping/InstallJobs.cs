@@ -103,7 +103,7 @@ public sealed class InstallJobs : IDisposable
         CancellationTokenSource cancellation)
     {
         var progress = new Progress<BootstrapProgress>(report =>
-            Publish(new InstallJob(binaryType, report) { Running = true }));
+            Publish(new InstallJob(binaryType, report) { Running = true }, cancellation));
 
         try
         {
@@ -152,13 +152,23 @@ public sealed class InstallJobs : IDisposable
         Publish(job);
     }
 
-    private void Publish(InstallJob job)
+    private void Publish(InstallJob job, CancellationTokenSource? owner = null)
     {
+        bool fresh;
+
         lock (_gate)
         {
-            _latest[job.BinaryType] = job;
+            fresh = owner is null || _running.GetValueOrDefault(job.BinaryType) == owner;
+
+            if (fresh)
+            {
+                _latest[job.BinaryType] = job;
+            }
         }
 
-        Changed?.Invoke(this, job);
+        if (fresh)
+        {
+            Changed?.Invoke(this, job);
+        }
     }
 }

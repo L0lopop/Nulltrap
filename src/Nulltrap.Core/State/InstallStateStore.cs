@@ -67,7 +67,23 @@ public sealed class InstallStateStore
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
 
         string staging = $"{_path}.{Environment.ProcessId}.tmp";
-        File.WriteAllText(staging, JsonSerializer.Serialize(state, Options));
-        File.Move(staging, _path, overwrite: true);
+
+        try
+        {
+            File.WriteAllText(staging, JsonSerializer.Serialize(state, Options));
+            File.Move(staging, _path, overwrite: true);
+        }
+        catch
+        {
+            try
+            {
+                File.Delete(staging);
+            }
+            catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+            {
+            }
+
+            throw;
+        }
     }
 }

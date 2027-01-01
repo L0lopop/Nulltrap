@@ -104,7 +104,8 @@ public sealed class PackageInstaller
 
             string destination = Path.GetFullPath(Path.Combine(root, entry.FullName));
 
-            if (!destination.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+            if (!destination.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(destination, root, StringComparison.OrdinalIgnoreCase))
             {
                 throw new PackageInstallException(
                     $"{Path.GetFileName(archivePath)} contains an entry that would write outside "

@@ -144,6 +144,14 @@ public sealed class UserGameSettings
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {
+            try
+            {
+                File.Delete(staging);
+            }
+            catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException)
+            {
+            }
+
             return false;
         }
     }

@@ -18,6 +18,8 @@ public sealed class PackageDownloader
     private readonly HttpClient _http;
     private readonly IApplicationPaths _paths;
 
+    private int _stagingSerial;
+
     public PackageDownloader(HttpClient http, IApplicationPaths paths)
     {
         ArgumentNullException.ThrowIfNull(http);
@@ -87,10 +89,17 @@ public sealed class PackageDownloader
         }
 
         Uri source = mirror.GetPackageUri(versionGuid, entry.Name);
-        string staging = cached + ".partial";
+
+        string staging = $"{cached}.{Environment.ProcessId}.{Interlocked.Increment(ref _stagingSerial)}.partial";
 
         for (int attempt = 1; ; attempt++)
         {
+            if (attempt > 1 && File.Exists(cached)
+                && await MatchesAsync(cached, entry, cancellationToken).ConfigureAwait(false))
+            {
+                return cached;
+            }
+
             try
             {
                 await using (FileStream file = File.Create(staging))

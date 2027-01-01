@@ -166,8 +166,17 @@ public sealed class Installer
 
     public UninstallReport Uninstall(Removal removal, bool keepDownloadCache = false)
     {
-        _protocols.Unregister(LaunchTarget.Player);
-        _protocols.Unregister(LaunchTarget.Studio);
+        string target = InstalledExecutablePath;
+
+        if (_protocols.IsRegistered(LaunchTarget.Player, target))
+        {
+            _protocols.Unregister(LaunchTarget.Player);
+        }
+
+        if (_protocols.IsRegistered(LaunchTarget.Studio, target))
+        {
+            _protocols.Unregister(LaunchTarget.Studio);
+        }
 
         _shortcuts.Remove(ShortcutLocation.Desktop, ProductName);
         _shortcuts.Remove(ShortcutLocation.StartMenu, ProductName);

@@ -109,7 +109,14 @@ public sealed class SessionRecorder : IDisposable
                 return;
             }
 
-            _store.Add(played);
+            try
+            {
+                _store.Add(played);
+            }
+            catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+            {
+            }
+
             Recorded?.Invoke(this, played);
         });
     }

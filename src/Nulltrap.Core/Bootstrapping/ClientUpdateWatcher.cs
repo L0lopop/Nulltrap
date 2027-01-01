@@ -10,9 +10,13 @@ public sealed class ClientUpdateWatcher : IDisposable
     private readonly DeploymentClient _deployment;
     private readonly InstallStateStore _state;
     private readonly InstallJobs _jobs;
-    private readonly CancellationTokenSource _cancellation = new();
+    private readonly object _lifecycle = new();
+
+    private CancellationTokenSource? _cancellation;
 
     private Task? _loop;
+
+    private int _disposed;
 
     public ClientUpdateWatcher(DeploymentClient deployment, InstallStateStore state, InstallJobs jobs)
     {
@@ -37,21 +41,61 @@ public sealed class ClientUpdateWatcher : IDisposable
             && !string.Equals(installed.VersionGuid, latest.VersionGuid, StringComparison.OrdinalIgnoreCase);
     }
 
-    public void Start() => _loop ??= Task.Run(() => RunAsync(_cancellation.Token));
+    public void Start()
+    {
+        lock (_lifecycle)
+        {
+            if (_disposed != 0 || _cancellation is not null)
+            {
+                return;
+            }
+
+            _cancellation = new CancellationTokenSource();
+            _loop = Task.Run(() => RunAsync(_cancellation.Token));
+        }
+    }
+
+    public void Stop()
+    {
+        CancellationTokenSource? cancellation;
+
+        lock (_lifecycle)
+        {
+            cancellation = _cancellation;
+            _cancellation = null;
+        }
+
+        cancellation?.Cancel();
+    }
 
     public void Dispose()
     {
-        _cancellation.Cancel();
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
+        CancellationTokenSource? cancellation;
+        Task? loop;
+
+        lock (_lifecycle)
+        {
+            cancellation = _cancellation;
+            _cancellation = null;
+            loop = _loop;
+        }
+
+        cancellation?.Cancel();
 
         try
         {
-            _loop?.Wait(TimeSpan.FromSeconds(2));
+            loop?.Wait(TimeSpan.FromSeconds(2));
         }
         catch (AggregateException)
         {
         }
 
-        _cancellation.Dispose();
+        cancellation?.Dispose();
     }
 
     public async Task<int> SweepAsync(CancellationToken cancellationToken)
@@ -80,7 +124,7 @@ public sealed class ClientUpdateWatcher : IDisposable
                 started++;
                 Started?.Invoke(this, binaryType);
             }
-            catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException)
+            catch (Exception failure) when (failure is not OperationCanceledException)
             {
             }
         }
@@ -98,7 +142,17 @@ public sealed class ClientUpdateWatcher : IDisposable
 
             do
             {
-                await SweepAsync(cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    await SweepAsync(cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception)
+                {
+                }
             }
             while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
         }

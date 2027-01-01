@@ -136,15 +136,15 @@ public static class ModPackage
                     continue;
                 }
 
+                if (++counted > CountLimit)
+                {
+                    return new ModReading(null, ModTrouble.TooBig, entry.FullName);
+                }
+
                 if (string.Equals(entry.FullName, CardName, StringComparison.OrdinalIgnoreCase))
                 {
                     card = ReadCard(entry) ?? card;
                     continue;
-                }
-
-                if (++counted > CountLimit)
-                {
-                    return new ModReading(null, ModTrouble.TooBig, entry.FullName);
                 }
 
                 bytes += entry.Length;
@@ -246,9 +246,18 @@ public static class ModPackage
 
         Directory.CreateDirectory(modsFolder);
 
+        Dictionary<string, ZipArchiveEntry> byName = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (ZipArchiveEntry entry in folded.Entries)
+        {
+            byName.TryAdd(entry.FullName.Replace('\\', '/'), entry);
+        }
+
+        long actual = 0;
+
         foreach (ModFile mod in reading.Contents!.Files)
         {
-            ZipArchiveEntry? entry = folded.GetEntry(mod.RelativePath);
+            ZipArchiveEntry? entry = byName.GetValueOrDefault(mod.RelativePath);
 
             if (entry is null)
             {
@@ -267,10 +276,49 @@ public static class ModPackage
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-            entry.ExtractToFile(full, overwrite: true);
+
+            long written = CopyCapped(entry, full, SizeLimit - actual);
+
+            if (written < 0)
+            {
+                try
+                {
+                    File.Delete(full);
+                }
+                catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+                {
+                }
+
+                return new ModReading(null, ModTrouble.TooBig, mod.RelativePath);
+            }
+
+            actual += written;
         }
 
         return reading;
+    }
+
+    private static long CopyCapped(ZipArchiveEntry entry, string full, long budget)
+    {
+        using Stream source = entry.Open();
+        using FileStream target = new(full, FileMode.Create, FileAccess.Write);
+
+        byte[] buffer = new byte[64 * 1024];
+        long written = 0;
+        int read;
+
+        while ((read = source.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            if (written + read > budget)
+            {
+                return -1;
+            }
+
+            target.Write(buffer, 0, read);
+            written += read;
+        }
+
+        return written;
     }
 
     private static ModCard? ReadCard(ZipArchiveEntry entry)

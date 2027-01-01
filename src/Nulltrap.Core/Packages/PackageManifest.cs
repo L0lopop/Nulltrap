@@ -60,12 +60,27 @@ public sealed class PackageManifest : IReadOnlyList<PackageEntry>
 
         for (int index = 1; index < lines.Length; index += FieldsPerEntry)
         {
+            string name = lines[index];
+            string checksum = lines[index + 1];
+
+            if (name.IndexOfAny(['/', '\\']) >= 0)
+            {
+                throw new PackageManifestException(
+                    $"The package name '{name}' is not a plain file name.");
+            }
+
+            if (checksum.Length != 32 || !checksum.All(Uri.IsHexDigit))
+            {
+                throw new PackageManifestException(
+                    $"The checksum for package '{name}' is not a 32-digit hexadecimal digest: '{checksum}'.");
+            }
+
             entries.Add(new PackageEntry
             {
-                Name = lines[index],
-                Checksum = lines[index + 1],
-                PackedSize = ParseSize(lines[index + 2], lines[index], "packed size"),
-                UnpackedSize = ParseSize(lines[index + 3], lines[index], "unpacked size"),
+                Name = name,
+                Checksum = checksum,
+                PackedSize = ParseSize(lines[index + 2], name, "packed size"),
+                UnpackedSize = ParseSize(lines[index + 3], name, "unpacked size"),
             });
         }
 
