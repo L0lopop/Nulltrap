@@ -1,5 +1,39 @@
 [
   {
+    "version": "0.1.3",
+    "date": "2027-01-01",
+    "en": [
+      "The roblox: links now open Nulltrap - the setup wizard skipped registering them, so website clicks went nowhere",
+      "A mod you remove hands the client's own file back, even while Roblox holds it, and no longer deletes a file it never touched",
+      "A game that is already running is left alone when a newer client installs in the background instead of being pulled out mid-play",
+      "An install cut short halfway is redone on the next run instead of launching a client that reinstall could not fix",
+      "The launcher finishes closing after a game instead of living on with no window and no tray icon",
+      "The background update check survives one bad answer instead of stopping for good, and the auto-update switch now takes effect at once",
+      "Show-more at the end of the server list retires instead of asking Roblox for the same page again",
+      "A self-update is measured against the size the release publishes, so a truncated download is turned away",
+      "A mod packed by an older tool installs its files instead of quietly installing none"
+    ],
+    "ru": [
+      "Ссылки roblox: теперь открывают Nulltrap — мастер установки пропускал их регистрацию, и нажатия на сайте вели в никуда",
+      "Удалённый мод возвращает оригинальный файл клиента, даже пока Roblox его держит, и больше не удаляет то, чего он не касался",
+      "Запущенная игра остаётся в покое, когда в фоне ставится новый клиент, вместо того чтобы исчезнуть прямо во время игры",
+      "Установка, прерванная наполовину, повторяется при следующем запуске, а не запускает клиент, который переустановка не чинит",
+      "Лаунчер дожимает закрытие после игры, а не живёт дальше без окна и без значка в трее",
+      "Фоновая проверка обновлений переживает один плохой ответ, а не останавливается навсегда, и тумблер автообновлений теперь действует сразу",
+      "Кнопка «показать ещё» в конце списка серверов исчезает, а не спрашивает Roblox одну и ту же страницу заново",
+      "Самообновление сверяется с размером из релиза, поэтому обрезанная загрузка отклоняется",
+      "Мод, упакованный старой программой, ставит свои файлы, а не молча не ставит ни одного"
+    ],
+    "nextEn": [
+      "Several Roblox clients at once",
+      "A second platform - the core has been kept portable for it from the first commit"
+    ],
+    "nextRu": [
+      "Несколько клиентов Roblox одновременно",
+      "Вторая платформа — ядро держат переносимым ради неё с первого коммита"
+    ]
+  },
+  {
     "version": "0.1.2",
     "date": "2026-09-09",
     "en": [
